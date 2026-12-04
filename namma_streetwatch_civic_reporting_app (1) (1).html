@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Namma StreetWatch | Offline-First Civic Reporting</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#070B14',
+                            900: '#0F172A',
+                            800: '#1E293B',
+                            700: '#334155',
+                        },
+                        amberlamp: {
+                            400: '#FBBF24',
+                            500: '#F59E0B',
+                            600: '#D97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom animations for glowing lamp & audio waveform */
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.6)); }
+            50% { filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.95)); }
+        }
+        .lamp-glow {
+            animation: pulseGlow 3s infinite ease-in-out;
+        }
+        @keyframes soundWave {
+            0%, 100% { height: 6px; }
+            50% { height: 24px; }
+        }
+        .wave-bar {
+            animation: soundWave 0.8s infinite ease-in-out;
+        }
+        .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+        
+        /* Hide scrollbars cleanly */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0F172A; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    </style>
+</head>
+<body class="bg-navy-950 text-slate-100 min-h-screen flex flex-col selection:bg-amberlamp-500 selection:text-navy-950">
+
+    <!-- Toast Notification Banner (Replaces alert()) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Header & Offline/Online Demo Simulator -->
+    <header class="sticky top-0 z-40 bg-navy-900/95 backdrop-blur-md border-b border-slate-800 shadow-lg">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Identity with Custom SVG Logo -->
+            <div class="flex items-center gap-3">
+                <div class="relative flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-navy-800 to-navy-950 border border-amberlamp-500/40 shadow-inner">
+                    <!-- Custom SVG Logo: Glowing Street Lamp + Location Pin + Shield Check -->
+                    <svg class="w-9 h-9 lamp-glow" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Location Pin Outer Silhouette -->
+                        <path d="M32 4C19.8497 4 10 13.8497 10 26C10 41.5 32 60 32 60C32 60 54 41.5 54 26C54 13.8497 44.1503 4 32 4Z" fill="#1E293B" stroke="#FBBF24" stroke-width="2.5"/>
+                        <!-- Warm Streetlight Cone Beam -->
+                        <path d="M25 22L18 42H46L39 22H25Z" fill="url(#lampBeam)" opacity="0.55"/>
+                        <!-- Street Lamp Post & Hood -->
+                        <path d="M32 44V18C32 15.5 34 14 36.5 14H40" stroke="#F8FAFC" stroke-width="2.5" stroke-linecap="round"/>
+                        <ellipse cx="40" cy="15.5" rx="4.5" ry="2" fill="#FBBF24"/>
+                        <!-- Glowing Bulb -->
+                        <circle cx="40" cy="17.5" r="2.5" fill="#FEF08A"/>
+                        <!-- Emerald Civic Shield Check Badge -->
+                        <path d="M17 24L23 21.5L29 24V30C29 34 23 37 23 37C23 37 17 34 17 30V24Z" fill="#10B981" stroke="#0F172A" stroke-width="1.5"/>
+                        <path d="M20.5 29L22.3 30.8L25.8 27" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <defs>
+                            <linearGradient id="lampBeam" x1="32" y1="22" x2="32" y2="42" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#FBBF24"/>
+                                <stop offset="1" stop-color="#FBBF24" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-white">
+                            Namma <span class="text-amberlamp-400">StreetWatch</span>
+                        </h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amberlamp-500/15 text-amberlamp-400 border border-amberlamp-500/30">
+                            OFFLINE-FIRST
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400">Citizen Civic & Streetlight Rapid Action Portal</p>
+                </div>
+            </div>
+
+            <!-- Ward Resolution Score + Network Mode Toggle -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 ml-auto sm:ml-0">
+                <!-- Dynamic Ward Resolution Score Pill -->
+                <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-800 border border-amberlamp-500/30 text-xs font-semibold text-slate-200" title="Average Public Rating on Completed Repairs">
+                    <i data-lucide="star" class="w-3.5 h-3.5 text-amberlamp-400 fill-amberlamp-400"></i>
+                    <span>Ward Score:</span>
+                    <span id="header-ward-score" class="text-amberlamp-400 font-extrabold">4.8 / 5.0</span>
+                </div>
+
+                <div id="network-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amberlamp-500/15 border border-amberlamp-500/40 text-amberlamp-400 text-xs font-semibold transition-all">
+                    <span id="network-dot" class="w-2.5 h-2.5 rounded-full bg-amberlamp-400 animate-pulse"></span>
+                    <span id="network-text">Offline Ready • Local Vault</span>
+                </div>
+
+                <!-- Interactive Toggle Switch for Online/Offline Testing -->
+                <button id="toggle-network-btn" onclick="toggleNetworkSimulation()" title="Switch between Offline & Online mode to test Local Vault Auto-Sync"
+                    class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 transition active:scale-95">
+                    <i data-lucide="wifi-off" id="network-icon" class="w-4 h-4 text-amberlamp-400"></i>
+                    <span id="toggle-btn-label">Go Online</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Column: Multi-Modal Complaint Form (7 Cols on Desktop) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Step 1: Issue Category Selector -->
+                <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-display font-bold text-base sm:text-lg text-white flex items-center gap-2">
+                            <span class="flex items-center justify-center w-6 h-6 rounded-full bg-amberlamp-500 text-navy-950 text-xs font-bold">1</span>
+                            Select Street Issue
+                        </h2>
+                        <span class="text-xs text-amberlamp-400 font-medium">Priority Dispatch</span>
+                    </div>
+
+                    <!-- Category Cards Grid (All 6 Civic Categories) -->
+                    <div id="category-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <!-- Broken Streetlight -->
+                        <button type="button" onclick="selectCategory('Broken Streetlight', this)" data-category="Broken Streetlight"
+                            class="category-btn relative flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-amberlamp-400 bg-amberlamp-500/15 text-white shadow-lg shadow-amberlamp-500/10 transition-all text-center">
+                            <span class="absolute -top-2 right-2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-amberlamp-400 text-navy-950 rounded-full">
+                                Spotlight
+                            </span>
+                            <div class="w-9 h-9 rounded-xl bg-amberlamp-500/20 flex items-center justify-center text-amberlamp-400 mb-1.5">
+                                <i data-lucide="lamp-ceiling" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-bold leading-tight">Broken Streetlight</span>
+                        </button>
+
+                        <!-- Flickering Bulb -->
+                        <button type="button" onclick="selectCategory('Flickering Bulb', this)" data-category="Flickering Bulb"
+                            class="category-btn flex flex-col items-center justify-center p-3 rounded-2xl border border-slate-700 bg-navy-800/60 hover:border-slate-500 text-slate-300 transition-all text-center">
+                            <div class="w-9 h-9 rounded-xl bg-slate-700/60 flex items-center justify-center text-yellow-300 mb-1.5">
+                                <i data-lucide="zap" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-semibold leading-tight">Flickering Bulb</span>
+                        </button>
+
+                        <!-- Exposed Wiring -->
+                        <button type="button" onclick="selectCategory('Exposed Wiring', this)" data-category="Exposed Wiring"
+                            class="category-btn flex flex-col items-center justify-center p-3 rounded-2xl border border-slate-700 bg-navy-800/60 hover:border-slate-500 text-slate-300 transition-all text-center">
+                            <div class="w-9 h-9 rounded-xl bg-slate-700/60 flex items-center justify-center text-rose-400 mb-1.5">
+                                <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-semibold leading-tight">Exposed Wiring</span>
+                        </button>
+
+                        <!-- Pothole / Road Damage -->
+                        <button type="button" onclick="selectCategory('Pothole / Road Damage', this)" data-category="Pothole / Road Damage"
+                            class="category-btn flex flex-col items-center justify-center p-3 rounded-2xl border border-slate-700 bg-navy-800/60 hover:border-slate-500 text-slate-300 transition-all text-center">
+                            <div class="w-9 h-9 rounded-xl bg-slate-700/60 flex items-center justify-center text-orange-400 mb-1.5">
+                                <i data-lucide="construction" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-semibold leading-tight">Pothole / Road</span>
+                        </button>
+
+                        <!-- Fallen Pole / Tree -->
+                        <button type="button" onclick="selectCategory('Fallen Pole / Tree', this)" data-category="Fallen Pole / Tree"
+                            class="category-btn flex flex-col items-center justify-center p-3 rounded-2xl border border-slate-700 bg-navy-800/60 hover:border-slate-500 text-slate-300 transition-all text-center">
+                            <div class="w-9 h-9 rounded-xl bg-slate-700/60 flex items-center justify-center text-emerald-400 mb-1.5">
+                                <i data-lucide="trees" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-semibold leading-tight">Fallen Pole / Tree</span>
+                        </button>
+
+                        <!-- Drainage / Waterlogging -->
+                        <button type="button" onclick="selectCategory('Drainage / Waterlogging', this)" data-category="Drainage / Waterlogging"
+                            class="category-btn flex flex-col items-center justify-center p-3 rounded-2xl border border-slate-700 bg-navy-800/60 hover:border-slate-500 text-slate-300 transition-all text-center">
+                            <div class="w-9 h-9 rounded-xl bg-slate-700/60 flex items-center justify-center text-sky-400 mb-1.5">
+                                <i data-lucide="droplets" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-semibold leading-tight">Drainage / Water</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Step 2: Offline Multi-Modal Evidence Capture (Camera, Video, Voice) -->
+                <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                        <input type="file" id="video-input" accept="video/*" capture="environment" class="hidden" onchange="handleVideoUpload(event)">
+                        <div class="flex gap-1.5 mt-1">
+                            <button type="button" onclick="document.getElementById('video-input').click()"
+                                class="flex-1 py-2 px-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-navy-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="video" class="w-3.5 h-3.5"></i> Record
+                            </button>
+                            <button type="button" onclick="useMockVideo()" title="Attach simulated video clip for desktop demo"
+                                class="py-2 px-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium text-xs transition">
+                                Demo
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- C) Voice Note Recorder -->
+                    <div class="bg-navy-800/80 border border-slate-700 rounded-2xl p-3.5 flex flex-col justify-between gap-2">
+                        <div class="flex items-center gap-2 text-emerald-400 font-semibold text-sm">
+                            <i data-lucide="mic" class="w-4 h-4"></i>
+                            <span>Voice Note</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Speak in Tamil/English—no typing needed.</p>
+                        <div class="flex gap-1.5 mt-1">
+                            <button type="button" id="voice-record-btn" onclick="toggleVoiceRecording()"
+                                class="flex-1 py-2 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="mic" class="w-3.5 h-3.5"></i> <span id="voice-btn-text">Speak</span>
+                            </button>
+                            <button type="button" onclick="simulateVoiceFallback()" title="Simulate voice note if mic permission is blocked"
+                                class="py-2 px-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium text-xs transition">
+                                Demo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Voice Recording Visualizer Bar (Hidden until recording) -->
+                <div id="recording-indicator" class="hidden items-center justify-between bg-rose-500/15 border border-rose-500/40 rounded-xl px-4 py-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-3 h-3 rounded-full bg-rose-500 animate-ping"></span>
+                        <span class="text-xs font-bold text-rose-300">Recording Offline Voice Memo...</span>
+                        <div class="flex items-center gap-1 h-6">
+                            <span class="wave-bar w-1 bg-rose-400 rounded-full"></span>
+                            <span class="wave-bar w-1 bg-rose-400 rounded-full"></span>
+                            <span class="wave-bar w-1 bg-rose-400 rounded-full"></span>
+                            <span class="wave-bar w-1 bg-rose-400 rounded-full"></span>
+                            <span class="wave-bar w-1 bg-rose-400 rounded-full"></span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="record-timer" class="font-mono text-xs text-rose-200 font-bold">00:00</span>
+                        <button type="button" onclick="toggleVoiceRecording()" class="px-3 py-1 rounded-lg bg-rose-500 text-white text-xs font-bold">
+                            Stop
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Attached Media Previews Area -->
+                <div id="media-preview-tray" class="hidden space-y-3 pt-2 border-t border-slate-800">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Attached Offline Evidence</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Municipal Ward / Village Zone</label>
+                            <select id="ward-select-form" onchange="syncWardSelection(this.value)"
+                                class="w-full rounded-xl bg-navy-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amberlamp-400">
+                                <option value="Ward 174 - Adyar">Ward 174 - Adyar (South Zone)</option>
+                                <option value="Ward 121 - T. Nagar">Ward 121 - T. Nagar (Central Zone)</option>
+                                <option value="Ward 102 - Anna Nagar">Ward 102 - Anna Nagar (West Zone)</option>
+                                <option value="Ward 185 - Velachery">Ward 185 - Velachery (South Zone)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Urgency / Priority Level</label>
+                            <select id="priority-select-form"
+                                class="w-full rounded-xl bg-navy-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amberlamp-400">
+                                <option value="High (Safety Hazard)">High (Night Safety / Live Wire)</option>
+                                <option value="Medium (Standard Repair)" selected>Medium (Standard Repair)</option>
+                                <option value="Low (Routine Check)">Low (Routine Maintenance)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Streetlight Pole No. / Village Landmark</label>
+                        <input type="text" id="landmark-input" placeholder="e.g., Pole #SL-408, 3rd Cross St, Near Panchayat Office"
+                            class="w-full rounded-xl bg-navy-800 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amberlamp-400">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Additional Notes (Optional)</label>
+                    <!-- Primary Submit CTA -->
+                    <button type="button" onclick="submitComplaint()"
+                        class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amberlamp-500 to-amberlamp-400 hover:from-amberlamp-400 hover:to-amberlamp-300 text-navy-950 font-display font-extrabold text-sm sm:text-base shadow-lg shadow-amberlamp-500/20 flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                        <span id="submit-btn-text">Save Complaint to Offline Vault</span>
+                    </button>
+                </section>
+            </div>
+
+            <!-- Right Column: Emergency Directory + Offline Sync Engine & Before/After Tracker (5 Cols) -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- Emergency & Ward Escalation Directory (One-Tap Direct Call) -->
+                <section class="bg-gradient-to-b from-navy-900 to-navy-950 border border-amberlamp-500/30 rounded-2xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h2 class="font-display font-bold text-base sm:text-lg text-white flex items-center gap-2">
+                                <i data-lucide="phone-call" class="w-5 h-5 text-amberlamp-400"></i>
+                                Direct Ward Escalation
+                            </h2>
+                            <p class="text-xs text-slate-400">Works over cellular network even with 0% internet</p>
+                        </div>
+                    </div>
+
+                    <!-- Ward Selector synced with Form -->
+                    <div class="mb-3">
+                        <select id="ward-select-directory" onchange="syncWardSelection(this.value)"
+                            class="w-full rounded-xl bg-navy-800 border border-slate-700 px-3 py-2 text-xs font-semibold text-amberlamp-400 focus:outline-none">
+                            <option value="Ward 42 - Anna Nagar">Directory: Ward 42 - Anna Nagar</option>
+                            <option value="Ward 174 - Adyar">Directory: Ward 174 - Adyar</option>
+                            <option value="Ward 121 - T. Nagar">Directory: Ward 121 - T. Nagar</option>
+                            <option value="Ward 185 - Velachery">Directory: Ward 185 - Velachery</option>
+                        </select>
+                    </div>
+
+                    <!-- Contact Cards List -->
+                    <div id="ward-contacts-list" class="space-y-2.5">
+                        <!-- Populated dynamically by JS based on Ward -->
+                    </div>
+
+                    <!-- City-Wide & National Emergency Helplines -->
+                    <div class="grid grid-cols-2 gap-2.5 mt-3 pt-3 border-t border-slate-800">
+                        <a href="tel:1913" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 transition">
+                            <div>
+                                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Civic Helpline</span>
+                                <span class="font-display font-extrabold text-sm text-white">Call 1913</span>
+                            </div>
+                            <span class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                                <i data-lucide="phone" class="w-4 h-4"></i>
+                            </span>
+                        </a>
+                        <a href="tel:112" class="flex items-center justify-between p-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/40 transition">
+                            <div>
+                                <span class="block text-[10px] uppercase tracking-wider text-rose-300 font-semibold">Emergency SOS</span>
+                                <span class="font-display font-extrabold text-sm text-white">Call 112</span>
+                            </div>
+                            <span class="w-8 h-8 rounded-lg bg-rose-500 text-white flex items-center justify-center">
+                                <i data-lucide="siren" class="w-4 h-4"></i>
+                            </span>
+                        </a>
+                    </div>
+                </section>
+
+                <!-- Offline-First Sync Queue & Before/After Resolution Tracker -->
+                <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h2 class="font-display font-bold text-base sm:text-lg text-white flex items-center gap-2">
+                                <i data-lucide="check-square" class="w-5 h-5 text-emerald-400"></i>
+                                Tracker & Before/After Proof
+                            </h2>
+                            <p id="queue-summary-text" class="text-xs text-slate-400">0 reports waiting in offline queue</p>
+                        </div>
+
+                        <button id="sync-now-btn" onclick="syncPendingReports()"
+                            class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-navy-950 font-bold text-xs flex items-center gap-1.5 shadow-md transition">
+                            <i data-lucide="refresh-cw" id="sync-icon" class="w-3.5 h-3.5"></i>
+                            <span>Sync Now</span>
+                        </button>
+                    </div>
+
+                    <!-- Sync Progress Bar (Hidden unless syncing) -->
+                    <div id="sync-progress-wrapper" class="hidden mb-3 bg-navy-950 p-2.5 rounded-xl border border-emerald-500/30">
+                        <div class="flex justify-between text-[11px] font-semibold text-emerald-400 mb-1">
+                            <span>Uploading compressed packets to Ward Server...</span>
+                            <span id="sync-percent">0%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="sync-progress-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Complaints Feed List -->
+                    <div id="complaints-feed" class="space-y-4 max-h-[560px] overflow-y-auto pr-1">
+                        <!-- Populated via JavaScript & LocalStorage -->
+                    </div>
+                </section>
+
+            </div>
+        </div>
+
+        <!-- Full-Width Section: Weekly Village / Ward Officer Visit Timetable & Public Sabha Check-In -->
+        <section class="bg-navy-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amberlamp-500/15 text-amberlamp-400 border border-amberlamp-500/30">
+                            PUBLIC ACCOUNTABILITY TIMETABLE
+                        </span>
+                        <span id="visit-completion-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            2 / 7 Visits Verified This Week
+                        </span>
+                    </div>
+                    <h2 class="font-display font-bold text-lg sm:text-xl text-white mt-1.5 flex items-center gap-2">
+                        <i data-lucide="calendar-check" class="w-5 h-5 text-amberlamp-400"></i>
+                        Weekly Village & Ward Officer Visit Schedule
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Mandatory weekly field inspection & open public conversation (Grama / Ward Sabha) by responsible officials. Citizens can verify attendance below.
+                    </p>
+                </div>
+
+                <!-- Quick Citizen Check-In Summary -->
+                <div class="flex items-center gap-3 bg-navy-800/90 border border-slate-700 rounded-xl px-4 py-2.5">
+                    <div class="w-9 h-9 rounded-lg bg-amberlamp-500/20 text-amberlamp-400 flex items-center justify-center">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="block text-[11px] text-slate-400">Weekly Public Sabha Day</span>
+                        <span class="text-xs sm:text-sm font-bold text-white">Every Wednesday • 10:00 AM – 1:00 PM</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Responsive Weekly Timetable -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[780px]">
+                    <thead>
+                        <tr class="border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            <th class="py-3 px-3">Day & Time</th>
+                            <th class="py-3 px-3">Responsible Officer</th>
+                            <th class="py-3 px-3">Village / Ward Spot</th>
+                            <th class="py-3 px-3">Agenda & Public Conversation</th>
+                            <th class="py-3 px-3">Public Check-In</th>
+                            <th class="py-3 px-3 text-right">Visit Verification</th>
+                        </tr>
+                    </thead>
+                    <tbody id="weekly-schedule-body" class="divide-y divide-slate-800/80 text-xs">
+                        <!-- Rendered dynamically by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal: Mark Complaint Resolved & Upload "After" Photo -->
+    <div id="resolve-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-navy-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Work Completion Proof</span>
+                    <h3 class="font-display font-bold text-base text-white">Post "After" Resolution View</h3>
+                </div>
+                <button onclick="closeResolveModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="resolve-ticket-id">
+
+            <div class="space-y-2">
+                <label class="block text-xs font-semibold text-slate-300">1. Upload / Capture Fixed "After" Photo</label>
+                <input type="file" id="after-photo-input" accept="image/*" capture="environment" class="hidden" onchange="handleAfterPhotoUpload(event)">
+                <div class="flex gap-2">
+                    <button type="button" onclick="document.getElementById('after-photo-input').click()"
+                        class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="camera" class="w-4 h-4"></i> Take After Photo
+                    </button>
+                    <button type="button" onclick="useMockAfterPhoto()"
+                        class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-xs transition">
+                        Use Fixed Lamp Demo
+                    </button>
+                </div>
+
+                <!-- Preview of After Photo -->
+                <div id="after-photo-preview-wrap" class="hidden mt-2 relative rounded-xl overflow-hidden border border-emerald-500/40">
+                    <img id="after-photo-preview-img" src="" alt="After Fix Preview" class="w-full h-36 object-cover">
+                    <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">
+                        AFTER REPAIR PROOF
+                    </span>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">2. Officer / Technician Resolution Notes</label>
+                <textarea id="resolve-notes-input" rows="2" placeholder="e.g., Replaced faulty 90W LED driver & MCB fuse; tested illumination."
+                    class="w-full rounded-xl bg-navy-800 border border-slate-700 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeResolveModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700">
+                    Cancel
+                </button>
+                <button type="button" onclick="confirmResolution()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 text-xs font-extrabold shadow-lg transition">
+                    Publish Before & After Proof
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 py-4 px-4 text-center text-xs text-slate-500">
+        Built for Hackathon Rapid Civic Response • Zero-Connectivity Store-and-Forward Architecture • Before/After Public Audit
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. STATE & WARD DIRECTORY CONFIGURATION
+        // ==========================================
+        const STORAGE_KEY = 'namma_streetwatch_complaints_v2';
+        const SCHEDULE_STORAGE_KEY = 'namma_streetwatch_schedule_v2';
+        let isOnline = false; // Starts in Offline Mode to showcase offline-first resilience
+        let selectedCategory = 'Broken Street Light';
+        let currentPhotoData = null;
+        let currentVideoData = null;
+        let currentAudioData = null;
+        let currentTranscript = '';
+        let currentCoords = '13.0827° N, 80.2707° E';
+        let pendingAfterPhotoData = null;
+
+        // Voice Recording Variables
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let recordInterval = null;
+        let recordSeconds = 0;
+
+        // Ward Officials Directory (Includes Ward 42 Smt. Kavitha Rajan & Er. S. Murugan)
+        const WARD_DIRECTORY = {
+            'Ward 42 - Anna Nagar': {
+                councillor: { name: 'Smt. Kavitha Rajan', role: 'Ward 42 Councillor', phone: '+919840123456' },
+                lightHead: { name: 'Er. S. Murugan', role: 'Streetlight Electrical Head (AE)', phone: '+919840987654' }
+            },
+            'Ward 174 - Adyar': {
+                councillor: { name: 'Smt. Kavitha Sundaram', role: 'Ward 174 Councillor', phone: '+919840117401' },
+                lightHead: { name: 'Er. R. Karthikeyan', role: 'Streetlight Electrical Head (AE)', phone: '+919444017402' }
+            },
+            'Ward 121 - T. Nagar': {
+                councillor: { name: 'Thiru. M. Senthil Nathan', role: 'Ward 121 Councillor', phone: '+919840112101' },
+                lightHead: { name: 'Er. P. Anitha', role: 'Streetlight Electrical Head (AE)', phone: '+919444012102' }
+            },
+            'Ward 185 - Velachery': {
+                councillor: { name: 'Smt. Deepa Rajesh', role: 'Ward 185 Councillor', phone: '+919840118501' },
+                lightHead: { name: 'Er. K. Vignesh', role: 'Streetlight Electrical Head (AE)', phone: '+919444018502' }
+            }
+        };
+
+        // Pre-loaded sample tickets (One Resolved with Before/After & Rating, One Synced ready to Resolve)
+        const DEFAULT_SAMPLE_COMPLAINTS = [
+            {
+                id: 'SW-8942',
+                category: 'Broken Street Light',
+                ward: 'Ward 42 - Anna Nagar',
+                landmark: 'Pole #SL-112, 3rd Avenue Main Junction',
+                notes: 'LED streetlight completely dead for 2 nights; dark corner near bus stop.',
+                coords: '13.0850° N, 80.2101° E',
+                timestamp: 'Yesterday, 07:40 PM',
+                status: 'Resolved',
+                hasPhoto: true,
+                photoUrl: 'https://placehold.co/600x360/0F172A/EF4444?text=BEFORE%3A+Dark+Broken+Pole+%23SL-112',
+                afterPhotoUrl: 'https://placehold.co/600x360/064E3B/FBBF24?text=AFTER%3A+New+90W+LED+Glowing+Bright',
+                resolutionNotes: 'Replaced burnt LED driver & timer switch. Verified lux brightness at 8:30 PM.',
+                resolvedAt: 'Today, 09:15 AM',
+                rating: 5,
+                ratingCount: 14,
+                citizenFeedback: 'Super fast repair! Entire junction is bright and safe now.',
+                hasVideo: false,
+                hasAudio: true,
+                transcript: '"Vanakkam, 3rd Avenue junction streetlight pole 112 is completely dark."'
+            },
+            {
+                id: 'SW-9015',
+                category: 'Broken Street Light',
+                ward: 'Ward 42 - Anna Nagar',
+                landmark: 'Pole #SL-209, North Colony Park Gate',
+                notes: 'Streetlight flickering continuously and sparking during drizzle.',
+                coords: '13.0862° N, 80.2124° E',
+                timestamp: 'Today, 06:20 PM',
+                status: 'Synced to Ward',
+                hasPhoto: true,
+                photoUrl: 'https://placehold.co/600x360/1E293B/F59E0B?text=BEFORE%3A+Flickering+Lamp+%23SL-209',
+                afterPhotoUrl: null,
+                resolutionNotes: '',
+                resolvedAt: null,
+                rating: 0,
+                ratingCount: 0,
+                citizenFeedback: '',
+                hasVideo: false,
+                hasAudio: false,
+                transcript: ''
+            }
+        ];
+
+        // Default Weekly Officer Village / Ward Visit Timetable
+        const DEFAULT_WEEKLY_SCHEDULE = [
+            {
+                id: 'MON',
+                day: 'Monday',
+                time: '09:30 AM – 11:30 AM',
+                officer: 'Er. S. Murugan (Streetlight AE)',
+                location: 'North Village Sector & Main Road',
+                agenda: 'Streetlight pole audit, timer calibration & dark-spot walk',
+                isSabhaDay: false,
+                visited: true,
+                citizenCount: 18,
+                visitNote: 'Inspected 42 poles; logged 3 faulty drivers.'
+            },
+            {
+                id: 'TUE',
+                day: 'Tuesday',
+                time: '10:00 AM – 12:00 PM',
+                officer: 'Smt. Kavitha Rajan (Councillor)',
+                location: 'East Colony & School Zone',
+                agenda: 'Road pothole & drainage blockage door-to-door check',
+                isSabhaDay: false,
+                visited: true,
+                citizenCount: 24,
+                visitNote: 'Cleared storm drain silt near Govt High School.'
+            },
+            {
+                id: 'WED',
+                day: 'Wednesday (Weekly Sabha)',
+                time: '10:00 AM – 01:00 PM',
+                officer: 'Smt. Kavitha Rajan & Er. S. Murugan',
+                location: 'Village Community Hall / Ward Office',
+                agenda: 'Weekly Open Public Conversation, Live Petition Hearing & Before/After Audit',
+                isSabhaDay: true,
+                visited: false,
+                citizenCount: 46,
+                visitNote: 'Scheduled weekly face-to-face citizen dialogue.'
+            },
+            {
+                id: 'THU',
+                day: 'Thursday',
+                time: '04:00 PM – 06:00 PM',
+                officer: 'Sanitation & Water Supply Inspector',
+                location: 'South Hamlet & Market Street',
+                agenda: 'Garbage collection verification & drinking water valve check',
+                isSabhaDay: false,
+                visited: false,
+                citizenCount: 12,
+                visitNote: 'Pending afternoon field visit.'
+            },
+            {
+                id: 'FRI',
+                day: 'Friday',
+                time: '06:30 PM – 08:30 PM',
+                officer: 'Er. S. Murugan (Streetlight AE)',
+                location: 'Bus Terminus & Women Safety Corridors',
+                agenda: 'Night-time illumination verification & broken lamp replacement',
+                isSabhaDay: false,
+                visited: false,
+                citizenCount: 15,
+                visitNote: 'Evening night-patrol lighting check.'
+            },
+            {
+                id: 'SAT',
+                day: 'Saturday',
+                time: '10:30 AM – 12:30 PM',
+                officer: 'Smt. Kavitha Rajan (Councillor)',
+                location: 'West Extension & Parks',
+                agenda: 'Resident Welfare Association (RWA) meetup & pending ticket review',
+                isSabhaDay: false,
+                visited: false,
+                citizenCount: 31,
+                visitNote: 'Weekly RWA public interaction.'
+            },
+            {
+                id: 'SUN',
+                day: 'Sunday',
+                time: 'On-Call Emergency Roster',
+                officer: 'Rapid Response Electrical Van',
+                location: 'All Ward Zones (24x7 Helpline 1913)',
+                agenda: 'Emergency live-wire, fallen tree & transformer outage response',
+                isSabhaDay: false,
+                visited: false,
+                citizenCount: 5,
+                visitNote: 'Standby emergency duty.'
+            }
+        ];
+
+        // ==========================================
+        // 2. INITIALIZATION
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            if (!localStorage.getItem(STORAGE_KEY)) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SAMPLE_COMPLAINTS));
+            }
+            if (!localStorage.getItem(SCHEDULE_STORAGE_KEY)) {
+                localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(DEFAULT_WEEKLY_SCHEDULE));
+            }
+            syncWardSelection('Ward 42 - Anna Nagar');
+            renderComplaintsFeed();
+            renderWeeklySchedule();
+            updateWardScoreHeader();
+            updateNetworkUI();
+        });
+
+        // ==========================================
+        // 3. CUSTOM TOAST NOTIFICATIONS (NO ALERT())
+        // ==========================================
+        function showToast(title, message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-navy-900 border-emerald-500 text-emerald-400',
+                warning: 'bg-navy-900 border-amberlamp-400 text-amberlamp-400',
+                error: 'bg-navy-900 border-rose-500 text-rose-400',
+                info: 'bg-navy-900 border-sky-400 text-sky-400'
+            };
+
+            toast.className = `pointer-events-auto border-l-4 ${colors[type] || colors.info} rounded-xl p-3.5 shadow-2xl border border-slate-700/80 transition-all duration-300 transform translate-y-0`;
+            toast.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h4 class="font-bold text-xs uppercase tracking-wider">${title}</h4>
+                        <p class="text-xs text-slate-200 mt-0.5">${message}</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-slate-400 hover:text-white">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ==========================================
+        // 4. CATEGORY & WARD DIRECTORY SELECTION
+        // ==========================================
+        function selectCategory(category, btnElement) {
+            selectedCategory = category;
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('border-2', 'border-amberlamp-400', 'bg-amberlamp-500/15', 'text-white', 'shadow-lg');
+                btn.classList.add('border', 'border-slate-700', 'bg-navy-800/60', 'text-slate-300');
+            });
+
+            btnElement.classList.remove('border', 'border-slate-700', 'bg-navy-800/60', 'text-slate-300');
+            btnElement.classList.add('border-2', 'border-amberlamp-400', 'bg-amberlamp-500/15', 'text-white', 'shadow-lg');
+        }
+
+        function syncWardSelection(wardValue) {
+            document.getElementById('ward-select-form').value = wardValue;
+            document.getElementById('ward-select-directory').value = wardValue;
+            renderWardDirectory(wardValue);
+        }
+
+        function renderWardDirectory(ward) {
+            const data = WARD_DIRECTORY[ward] || WARD_DIRECTORY['Ward 42 - Anna Nagar'];
+            const container = document.getElementById('ward-contacts-list');
+            container.innerHTML = `
+                <!-- Street Light Maintenance Head (Highlighted Priority) -->
+                <div class="flex items-center justify-between p-3 rounded-xl bg-amberlamp-500/10 border border-amberlamp-500/40">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amberlamp-400 text-navy-950 mb-1">
+                            STREETLIGHT ELECTRICAL HEAD
+                        </span>
+                        <h3 class="text-sm font-bold text-white">${data.lightHead.name}</h3>
+                        <p class="text-[11px] text-slate-400">${data.lightHead.role} • ${data.lightHead.phone}</p>
+                    </div>
+                    <a href="tel:${data.lightHead.phone}" 
+                       class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amberlamp-500 hover:bg-amberlamp-400 text-navy-950 font-bold text-xs shadow-md transition active:scale-95 shrink-0">
+                        <i data-lucide="phone-outgoing" class="w-4 h-4"></i> Call Now
+                    </a>
+                </div>
+
+                <!-- Ward Councillor -->
+                <div class="flex items-center justify-between p-3 rounded-xl bg-navy-800/80 border border-slate-700">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-slate-700 text-slate-200 mb-1">
+                            WARD COUNCILLOR
+                        </span>
+                        <h3 class="text-sm font-bold text-white">${data.councillor.name}</h3>
+                        <p class="text-[11px] text-slate-400">${data.councillor.role} • ${data.councillor.phone}</p>
+                    </div>
+                    <a href="tel:${data.councillor.phone}" 
+                       class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-bold text-xs shadow-md transition active:scale-95 shrink-0">
+                        <i data-lucide="phone-outgoing" class="w-4 h-4"></i> Call Now
+                    </a>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 5. MULTI-MODAL OFFLINE CAPTURE (PHOTO, VIDEO, VOICE)
+        // ==========================================
+        function updatePreviewTrayVisibility() {
+            const tray = document.getElementById('media-preview-tray');
+            if (currentPhotoData || currentVideoData || currentAudioData) {
+                tray.classList.remove('hidden');
+            } else {
+                tray.classList.add('hidden');
+            }
+        }
+
+        // A) Camera / Photo Handler
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Compress image via canvas so it fits comfortably in LocalStorage
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 600;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    currentPhotoData = canvas.toDataURL('image/jpeg', 0.7);
+                    displayPhotoPreview(currentPhotoData);
+                    showToast('Photo Cached Offline', 'Compressed image saved to local browser storage.', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function useMockPhoto() {
+            currentPhotoData = 'https://placehold.co/600x360/0F172A/FBBF24?text=Streetlight+Outage+Evidence+%5BOffline+Photo%5D';
+            displayPhotoPreview(currentPhotoData);
+            showToast('Demo Photo Attached', 'Simulated camera capture loaded for testing.', 'info');
+        }
+
+        function displayPhotoPreview(src) {
+            document.getElementById('photo-preview-img').src = src;
+            document.getElementById('photo-preview-box').classList.remove('hidden');
+            updatePreviewTrayVisibility();
+        }
+
+        function clearPhoto() {
+            currentPhotoData = null;
+            document.getElementById('camera-input').value = '';
+            document.getElementById('photo-preview-box').classList.add('hidden');
+            updatePreviewTrayVisibility();
+        }
+
+        // B) Video Handler
+        function handleVideoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            currentVideoData = url;
+            const player = document.getElementById('video-preview-player');
+            player.src = url;
+            player.classList.remove('hidden');
+            document.getElementById('mock-video-banner').classList.add('hidden');
+            document.getElementById('video-preview-box').classList.remove('hidden');
+            updatePreviewTrayVisibility();
+            showToast('Video Cached Offline', `${file.name} queued in local device storage.`, 'success');
+        }
+
+        function useMockVideo() {
+            currentVideoData = 'MOCK_VIDEO_CLIP';
+            document.getElementById('video-preview-player').classList.add('hidden');
+            document.getElementById('mock-video-banner').classList.remove('hidden');
+            document.getElementById('video-preview-box').classList.remove('hidden');
+            updatePreviewTrayVisibility();
+            showToast('Demo Video Attached', 'Simulated 6-second streetlight video queued offline.', 'info');
+        }
+
+        function clearVideo() {
+            currentVideoData = null;
+            document.getElementById('video-input').value = '';
+            document.getElementById('video-preview-box').classList.add('hidden');
+            updatePreviewTrayVisibility();
+        }
+
+        // C) Voice Note Recorder (MediaRecorder API + Safe Fallback)
+        async function toggleVoiceRecording() {
+            if (isRecording) {
+                stopVoiceRecording();
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = event => {
+                    if (event.data.size > 0) audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    currentAudioData = audioUrl;
+                    currentTranscript = `[Offline Voice Memo • ${recordSeconds}s] Auto-tagged for ${selectedCategory}.`;
+                    displayAudioPreview(audioUrl, currentTranscript);
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                mediaRecorder.start();
+                isRecording = true;
+                recordSeconds = 0;
+                document.getElementById('recording-indicator').classList.remove('hidden');
+                document.getElementById('recording-indicator').classList.add('flex');
+                document.getElementById('voice-btn-text').textContent = 'Stop';
+
+                recordInterval = setInterval(() => {
+                    recordSeconds++;
+                    const mins = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
+                    const secs = String(recordSeconds % 60).padStart(2, '0');
+                    document.getElementById('record-timer').textContent = `${mins}:${secs}`;
+                }, 1000);
+
+            } catch (err) {
+                // Fallback if microphone is unavailable in iframe or desktop
+                simulateVoiceFallback();
+            }
+        }
+
+        function stopVoiceRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+            }
+            isRecording = false;
+            clearInterval(recordInterval);
+            document.getElementById('recording-indicator').classList.add('hidden');
+            document.getElementById('recording-indicator').classList.remove('flex');
+            document.getElementById('voice-btn-text').textContent = 'Speak';
+            showToast('Voice Note Saved', 'Audio complaint stored locally for offline sync.', 'success');
+        }
+
+        function simulateVoiceFallback() {
+            isRecording = false;
+            clearInterval(recordInterval);
+            document.getElementById('recording-indicator').classList.add('hidden');
+            document.getElementById('voice-btn-text').textContent = 'Speak';
+
+            // Generate a tiny silent WAV data URI so the HTML5 audio player works cleanly
+            currentAudioData = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+            currentTranscript = 'Simulated Voice Transcript: "Sir, the street light near our junction is broken and sparking. Please send technician urgently."';
+            displayAudioPreview(currentAudioData, currentTranscript);
+            showToast('Simulated Voice Attached', 'Offline voice note & transcript ready.', 'info');
+        }
+
+        function displayAudioPreview(url, transcript) {
+            document.getElementById('audio-preview-player').src = url;
+            document.getElementById('audio-transcript-text').textContent = transcript;
+            document.getElementById('audio-preview-box').classList.remove('hidden');
+            updatePreviewTrayVisibility();
+        }
+
+        function clearAudio() {
+            currentAudioData = null;
+            currentTranscript = '';
+            document.getElementById('audio-preview-box').classList.add('hidden');
+            updatePreviewTrayVisibility();
+        }
+
+        // ==========================================
+        // 6. OFFLINE GPS PINNING
+        // ==========================================
+        function detectOfflineGPS() {
+            if ('geolocation' in navigator) {
+                showToast('Acquiring Satellite Fix', 'Reading device GPS hardware (no internet needed)...', 'info');
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        currentCoords = `${pos.coords.latitude.toFixed(4)}° N, ${pos.coords.longitude.toFixed(4)}° E`;
+                        const landmarkEl = document.getElementById('landmark-input');
+                        if (!landmarkEl.value) {
+                            landmarkEl.value = `GPS Pin (${currentCoords})`;
+                        }
+                        showToast('GPS Locked', `Coordinates pinned offline: ${currentCoords}`, 'success');
+                    },
+                    () => {
+                        // Clean fallback coordinates (Chennai)
+                        currentCoords = '13.0827° N, 80.2707° E';
+                        document.getElementById('landmark-input').value = `GPS Pin (${currentCoords})`;
+                        showToast('Cached GPS Used', `Pinned last known coordinates: ${currentCoords}`, 'warning');
+                    },
+                    { timeout: 4000 }
+                );
+            }
+        }
+
+        // ==========================================
+        // 7. SUBMIT COMPLAINT TO LOCAL VAULT
+        // ==========================================
+        function submitComplaint() {
+            const ward = document.getElementById('ward-select-form').value;
+            const landmark = document.getElementById('landmark-input').value.trim() || 'Main Street Junction (Auto-Pinned)';
+            const notes = document.getElementById('notes-input').value.trim() || `Urgent ${selectedCategory.toLowerCase()} reported by citizen.`;
+
+            const ticketId = 'SW-' + Math.floor(1000 + Math.random() * 9000);
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const newReport = {
+                id: ticketId,
+                category: selectedCategory,
+                ward: ward,
+                landmark: landmark,
+                notes: notes,
+                coords: currentCoords,
+                timestamp: `Today, ${timeStr}`,
+                status: isOnline ? 'Synced to Ward' : 'Queued Offline',
+                hasPhoto: Boolean(currentPhotoData),
+                photoUrl: currentPhotoData || 'https://placehold.co/600x360/0F172A/EF4444?text=BEFORE%3A+Reported+Street+Issue',
+                afterPhotoUrl: null,
+                resolutionNotes: '',
+                resolvedAt: null,
+                rating: 0,
+                ratingCount: 0,
+                citizenFeedback: '',
+                hasVideo: Boolean(currentVideoData),
+                hasAudio: Boolean(currentAudioData),
+                transcript: currentTranscript
+            };
+
+            const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            existing.unshift(newReport);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+
+            // Reset inputs
+            document.getElementById('landmark-input').value = '';
+            document.getElementById('notes-input').value = '';
+            clearPhoto();
+            clearVideo();
+            clearAudio();
+
+            renderComplaintsFeed();
+
+            if (isOnline) {
+                showToast('Dispatched Live!', `Ticket #${ticketId} sent directly to ${ward} Control Room.`, 'success');
+            } else {
+                showToast('Saved in Offline Vault!', `Ticket #${ticketId} stored locally. Will auto-sync when internet returns.`, 'warning');
+            }
+        }
+
+        // ==========================================
+        // 8. NETWORK SIMULATION & AUTO-SYNC ENGINE
+        // ==========================================
+        function toggleNetworkSimulation() {
+            isOnline = !isOnline;
+            updateNetworkUI();
+
+            if (isOnline) {
+                showToast('Internet Restored!', 'Checking Local Vault for pending offline complaints...', 'info');
+                const reports = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                const pendingCount = reports.filter(r => r.status === 'Queued Offline').length;
+                if (pendingCount > 0) {
+                    syncPendingReports();
+                }
+            } else {
+                showToast('Offline Mode Active', '0% connectivity simulated. Reports will save to Local Vault.', 'warning');
+            }
+        }
+
+        function updateNetworkUI() {
+            const badge = document.getElementById('network-badge');
+            const dot = document.getElementById('network-dot');
+            const text = document.getElementById('network-text');
+            const icon = document.getElementById('network-icon');
+            const toggleLabel = document.getElementById('toggle-btn-label');
+            const submitBtnText = document.getElementById('submit-btn-text');
+
+            if (isOnline) {
+                badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs font-semibold transition-all';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                text.textContent = 'Online • Live Ward Sync';
+                icon.setAttribute('data-lucide', 'wifi');
+                icon.className = 'w-4 h-4 text-emerald-400';
+                toggleLabel.textContent = 'Simulate Offline';
+                submitBtnText.textContent = 'Submit & Dispatch to Ward Now';
+            } else {
+                badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amberlamp-500/15 border border-amberlamp-500/40 text-amberlamp-400 text-xs font-semibold transition-all';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amberlamp-400 animate-pulse';
+                text.textContent = 'Offline Ready • Local Vault';
+                icon.setAttribute('data-lucide', 'wifi-off');
+                icon.className = 'w-4 h-4 text-amberlamp-400';
+                toggleLabel.textContent = 'Go Online';
+                submitBtnText.textContent = 'Save Complaint to Offline Vault';
+            }
+            lucide.createIcons();
+        }
+
+        function syncPendingReports() {
+            const reports = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const pendingCount = reports.filter(r => r.status === 'Queued Offline').length;
+
+            if (pendingCount === 0) {
+                showToast('All Caught Up', 'No pending offline complaints in Local Vault.', 'info');
+                return;
+            }
+
+            // Force online visual state if user clicks Sync Now directly
+            if (!isOnline) {
+                isOnline = true;
+                updateNetworkUI();
+            }
+
+            const wrapper = document.getElementById('sync-progress-wrapper');
+            const bar = document.getElementById('sync-progress-bar');
+            const percentText = document.getElementById('sync-percent');
+            const syncIcon = document.getElementById('sync-icon');
+
+            wrapper.classList.remove('hidden');
+            syncIcon.classList.add('animate-spin');
+
+            let progress = 0;
+            const timer = setInterval(() => {
+                progress += 25;
+                bar.style.width = `${progress}%`;
+                percentText.textContent = `${progress}%`;
+
+                if (progress >= 100) {
+                    clearInterval(timer);
+                    setTimeout(() => {
+                        const updated = reports.map(r => ({
+                            ...r,
+                            status: r.status === 'Queued Offline' ? 'Synced to Ward' : r.status
+                        }));
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+                        wrapper.classList.add('hidden');
+                        bar.style.width = '0%';
+                        syncIcon.classList.remove('animate-spin');
+                        renderComplaintsFeed();
+                        showToast('Sync Complete!', `${pendingCount} offline report(s) delivered to Ward Engineer.`, 'success');
+                    }, 350);
+                }
+            }, 250);
+        }
+
+        // ==========================================
+        // 9. BEFORE & AFTER RESOLUTION + PUBLIC RATING
+        // ==========================================
+        function openResolveModal(ticketId) {
+            document.getElementById('resolve-ticket-id').value = ticketId;
+            document.getElementById('resolve-notes-input').value = '';
+            pendingAfterPhotoData = null;
+            document.getElementById('after-photo-preview-wrap').classList.add('hidden');
+            document.getElementById('resolve-modal').classList.remove('hidden');
+            document.getElementById('resolve-modal').classList.add('flex');
+        }
+
+        function closeResolveModal() {
+            document.getElementById('resolve-modal').classList.add('hidden');
+            document.getElementById('resolve-modal').classList.remove('flex');
+        }
+
+        function handleAfterPhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 600;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    pendingAfterPhotoData = canvas.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('after-photo-preview-img').src = pendingAfterPhotoData;
+                    document.getElementById('after-photo-preview-wrap').classList.remove('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function useMockAfterPhoto() {
+            pendingAfterPhotoData = 'https://placehold.co/600x360/064E3B/FBBF24?text=AFTER%3A+Street+Light+Repaired+%26+Glowing';
+            document.getElementById('after-photo-preview-img').src = pendingAfterPhotoData;
+            document.getElementById('after-photo-preview-wrap').classList.remove('hidden');
+        }
+
+        function confirmResolution() {
+            const ticketId = document.getElementById('resolve-ticket-id').value;
+            const notes = document.getElementById('resolve-notes-input').value.trim() || 'Faulty fixture replaced and tested by Ward Electrical Team.';
+            const afterImg = pendingAfterPhotoData || 'https://placehold.co/600x360/064E3B/FBBF24?text=AFTER%3A+Issue+Resolved+%26+Verified';
+
+            const reports = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const updated = reports.map(r => {
+                if (r.id === ticketId) {
+                    return {
+                        ...r,
+                        status: 'Resolved',
+                        afterPhotoUrl: afterImg,
+                        resolutionNotes: notes,
+                        resolvedAt: `Today, ${nowStr}`,
+                        rating: r.rating || 0,
+                        ratingCount: r.ratingCount || 0
+                    };
+                }
+                return r;
+            });
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+            closeResolveModal();
+            renderComplaintsFeed();
+            showToast('Work Proof Published!', `Before & After comparison for #${ticketId} is now open for public star rating.`, 'success');
+        }
+
+        function rateComplaintWork(ticketId, stars) {
+            const reports = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const updated = reports.map(r => {
+                if (r.id === ticketId) {
+                    const newCount = (r.ratingCount || 0) + 1;
+                    return {
+                        ...r,
+                        rating: stars,
+                        ratingCount: newCount,
+                        citizenFeedback: stars >= 4
+                            ? 'Verified by resident: Clean & bright restoration!'
+                            : 'Citizen requested follow-up brightness adjustment.'
+                    };
+                }
+                return r;
+            });
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+            renderComplaintsFeed();
+            updateWardScoreHeader();
+            showToast('Public Rating Recorded', `You rated #${ticketId} ${stars}/5 stars. Ward score updated!`, 'success');
+        }
+
+        function updateWardScoreHeader() {
+            const reports = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const rated = reports.filter(r => r.rating > 0);
+            const scoreEl = document.getElementById('header-ward-score');
+            if (rated.length === 0) {
+                scoreEl.textContent = '4.8 / 5.0';
+                return;
+            }
+            const avg = rated.reduce((sum, item) => sum + item.rating, 0) / rated.length;
+            scoreEl.textContent = `${avg.toFixed(1)} / 5.0`;
+        }
+
+        // ==========================================
+        // 10. RENDER LIVE COMPLAINT FEED (WITH BEFORE/AFTER & RATING)
+        // ==========================================
+        function renderComplaintsFeed() {
+            const reports = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const feed = document.getElementById('complaints-feed');
+            const summary = document.getElementById('queue-summary-text');
+            const syncBtn = document.getElementById('sync-now-btn');
+
+            const offlineCount = reports.filter(r => r.status === 'Queued Offline').length;
+            summary.textContent = offlineCount > 0 
+                ? `${offlineCount} report(s) safely stored in Offline Vault` 
+                : `${reports.length} total report(s) • Public Before/After Audit Active`;
+
+            syncBtn.disabled = offlineCount === 0;
+
+            feed.innerHTML = reports.map(item => {
+                const isQueued = item.status === 'Queued Offline';
+                const isResolved = item.status === 'Resolved';
+
+                let statusBadge = '';
+                if (isQueued) {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amberlamp-500/20 text-amberlamp-400 border border-amberlamp-500/40">
+                         <span class="w-1.5 h-1.5 rounded-full bg-amberlamp-400 animate-pulse"></span> Queued Offline
+                       </span>`;
+                } else if (isResolved) {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                         <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Resolved & Verified
+                       </span>`;
+                } else {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-400 border border-sky-500/40">
+                         <i data-lucide="clock" class="w-3 h-3"></i> In Progress
+                       </span>`;
+                }
+
+                // Visual Evidence Block: Side-by-Side Before & After if Resolved, else single Before photo
+                let mediaSection = '';
+                if (isResolved && item.afterPhotoUrl) {
+                    mediaSection = `
+                        <div class="space-y-1.5">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="relative rounded-lg overflow-hidden border border-rose-500/40">
+                                    <img src="${item.photoUrl}" alt="Before View" class="w-full h-24 object-cover">
+                                    <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-rose-600/95 text-white text-[9px] font-extrabold uppercase">Before</span>
+                                </div>
+                                <div class="relative rounded-lg overflow-hidden border border-emerald-500/50">
+                                    <img src="${item.afterPhotoUrl}" alt="After View" class="w-full h-24 object-cover">
+                                    <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-emerald-600/95 text-white text-[9px] font-extrabold uppercase">After Fix</span>
+                                </div>
+                            </div>
+                            <div class="bg-emerald-950/50 border border-emerald-500/30 rounded-lg p-2 text-[11px] text-emerald-200">
+                                <span class="font-bold text-emerald-400">Officer Fix Note (${item.resolvedAt}):</span> ${item.resolutionNotes}
+                            </div>
+                        </div>
+                    `;
+                } else if (item.photoUrl) {
+                    mediaSection = `
+                        <div class="relative rounded-lg overflow-hidden border border-slate-700">
+                            <img src="${item.photoUrl}" alt="Before Evidence" class="w-full h-28 object-cover">
+                            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-navy-950/85 text-amberlamp-400 text-[9px] font-bold uppercase">Before View</span>
+                        </div>
+                    `;
+                }
+
+                // Action Footer: Either "Mark Resolved & Post After Photo" OR "Public 1-5 Star Rating"
+                let actionSection = '';
+                if (isResolved) {
+                    const starsHtml = [1, 2, 3, 4, 5].map(starNum => {
+                        const active = starNum <= (item.rating || 0);
+                        return `
+                            <button type="button" onclick="rateComplaintWork('${item.id}', ${starNum})" title="Rate ${starNum} Star(s)"
+                                class="p-1 rounded hover:bg-slate-700 transition transform active:scale-125">
+                                <i data-lucide="star" class="w-4 h-4 ${active ? 'text-amberlamp-400 fill-amberlamp-400' : 'text-slate-500'}"></i>
+                            </button>
+                        `;
+                    }).join('');
+
+                    actionSection = `
+                        <div class="bg-navy-950/90 border border-amberlamp-500/25 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-amberlamp-400">Rate Completed Work</span>
+                                <span class="text-[11px] text-slate-400">${item.rating > 0 ? `Public Score: ${item.rating}/5 (${item.ratingCount} votes)` : 'Tap stars to verify repair quality'}</span>
+                            </div>
+                            <div class="flex items-center gap-0.5">
+                                ${starsHtml}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    actionSection = `
+                        <button type="button" onclick="openResolveModal('${item.id}')"
+                            class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i> Mark Resolved & Post After Photo
+                        </button>
+                    `;
+                }
+
+                return `
+                    <article class="p-3.5 rounded-xl bg-navy-800/75 border border-slate-700/80 space-y-2.5 transition hover:border-slate-600">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs font-bold text-slate-400">#${item.id}</span>
+                                    <span class="text-xs font-bold text-white">${item.category}</span>
+                                </div>
+                                <p class="text-[11px] text-amberlamp-400/90 font-medium mt-0.5">${item.ward} • ${item.landmark}</p>
+                            </div>
+                            ${statusBadge}
+                        </div>
+
+                        <p class="text-xs text-slate-300 leading-relaxed">${item.notes}</p>
+
+                        ${mediaSection}
+
+                        ${item.transcript ? `
+                            <div class="text-[11px] text-emerald-300 bg-navy-950/70 px-2.5 py-1.5 rounded-lg border border-emerald-500/20 flex items-center gap-1.5">
+                                <i data-lucide="mic" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span class="truncate">${item.transcript}</span>
+                            </div>
+                        ` : ''}
+
+                        ${actionSection}
+
+                        <div class="flex items-center justify-between pt-1 border-t border-slate-700/60 text-[11px] text-slate-400">
+                            <div class="flex items-center gap-2">
+                                ${item.hasPhoto ? '<span class="flex items-center gap-1 text-amberlamp-400"><i data-lucide="image" class="w-3 h-3"></i> Photo</span>' : ''}
+                                ${item.hasVideo ? '<span class="flex items-center gap-1 text-sky-400"><i data-lucide="video" class="w-3 h-3"></i> Video</span>' : ''}
+                                ${item.hasAudio ? '<span class="flex items-center gap-1 text-emerald-400"><i data-lucide="mic" class="w-3 h-3"></i> Voice</span>' : ''}
+                            </div>
+                            <span>${item.timestamp}</span>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 11. WEEKLY VILLAGE / WARD VISIT TIMETABLE & PUBLIC CHECK-IN
+        // ==========================================
+        function renderWeeklySchedule() {
+            const schedule = JSON.parse(localStorage.getItem(SCHEDULE_STORAGE_KEY) || '[]');
+            const tbody = document.getElementById('weekly-schedule-body');
+            const badge = document.getElementById('visit-completion-badge');
+
+            const completedCount = schedule.filter(s => s.visited).length;
+            badge.textContent = `${completedCount} / ${schedule.length} Visits Verified This Week`;
+
+            tbody.innerHTML = schedule.map(slot => {
+                const rowHighlight = slot.isSabhaDay
+                    ? 'bg-amberlamp-500/10 hover:bg-amberlamp-500/15'
+                    : 'hover:bg-navy-800/50';
+
+                const statusPill = slot.visited
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                         <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Visit Marked Done
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                         <i data-lucide="calendar" class="w-3 h-3 text-amberlamp-400"></i> Upcoming
+                       </span>`;
+
+                return `
+                    <tr class="${rowHighlight} transition">
+                        <td class="py-3.5 px-3 align-top">
+                            <div class="font-bold text-white flex items-center gap-1.5">
+                                ${slot.day}
+                                ${slot.isSabhaDay ? '<span class="px-1.5 py-0.5 rounded bg-amberlamp-400 text-navy-950 text-[9px] font-extrabold uppercase">Public Meet</span>' : ''}
+                            </div>
+                            <span class="text-[11px] text-amberlamp-400 font-medium">${slot.time}</span>
+                        </td>
+                        <td class="py-3.5 px-3 align-top font-semibold text-slate-200">
+                            ${slot.officer}
+                        </td>
+                        <td class="py-3.5 px-3 align-top text-slate-300">
+                            ${slot.location}
+                        </td>
+                        <td class="py-3.5 px-3 align-top text-slate-300 max-w-xs">
+                            <p>${slot.agenda}</p>
+                            <span class="block text-[10px] text-slate-400 italic mt-0.5">${slot.visitNote}</span>
+                        </td>
+                        <td class="py-3.5 px-3 align-top">
+                            <button type="button" onclick="citizenCheckIn('${slot.id}')"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-navy-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-semibold text-slate-200 transition active:scale-95">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5 text-amberlamp-400"></i>
+                                <span>${slot.citizenCount} Villagers</span>
+                            </button>
+                        </td>
+                        <td class="py-3.5 px-3 align-top text-right space-y-1.5">
+                            <div>${statusPill}</div>
+                            <button type="button" onclick="toggleVisitStatus('${slot.id}')"
+                                class="text-[11px] font-bold ${slot.visited ? 'text-slate-400 hover:text-white' : 'text-emerald-400 hover:text-emerald-300'} underline">
+                                ${slot.visited ? 'Undo Mark' : 'Mark Visit Completed'}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function toggleVisitStatus(dayId) {
+            const schedule = JSON.parse(localStorage.getItem(SCHEDULE_STORAGE_KEY) || '[]');
+            const updated = schedule.map(slot => {
+                if (slot.id === dayId) {
+                    const nextVisited = !slot.visited;
+                    return {
+                        ...slot,
+                        visited: nextVisited,
+                        visitNote: nextVisited
+                            ? `Verified: Officer visited & held public conversation (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}).`
+                            : 'Scheduled weekly public inspection.'
+                    };
+                }
+                return slot;
+            });
+            localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(updated));
+            renderWeeklySchedule();
+            showToast('Schedule Updated', 'Officer village/ward visit status updated in public log.', 'success');
+        }
+
+        function citizenCheckIn(dayId) {
+            const schedule = JSON.parse(localStorage.getItem(SCHEDULE_STORAGE_KEY) || '[]');
+            const updated = schedule.map(slot => {
+                if (slot.id === dayId) {
+                    return {
+                        ...slot,
+                        citizenCount: (slot.citizenCount || 0) + 1
+                    };
+                }
+                return slot;
+            });
+            localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(updated));
+            renderWeeklySchedule();
+            showToast('Citizen Check-In Logged', 'Your attendance at the public conversation session has been recorded!', 'info');
+        }
+    </script>
+</body>
+</html>
